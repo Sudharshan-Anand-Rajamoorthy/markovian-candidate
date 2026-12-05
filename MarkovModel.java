@@ -10,6 +10,7 @@ import java.util.TreeMap;
 public class MarkovModel {
     private int k;
     private int S;
+    private float alpha;
     private TreeMap<String, Integer> kGrams;
     private TreeMap<String, Integer> kPlus1Grams;
 
@@ -23,6 +24,38 @@ public class MarkovModel {
         }
 
         this.k = k;
+        this.kGrams = new TreeMap<String, Integer>();
+        this.kPlus1Grams = new TreeMap<String, Integer>();
+
+        // Count how many distinct characters appear in s (alphabet size S).
+        HashSet<Character> alphabet = new HashSet<Character>();
+        for (int i = 0; i < s.length(); i++) {
+            alphabet.add(s.charAt(i));
+        }
+        this.S = alphabet.size();
+
+        // Count all circular substrings of length k and length k + 1.
+        for (int i = 0; i < s.length(); i++) {
+            String gramK = circularSubstring(s, i, k);
+            kGrams.put(gramK, kGrams.getOrDefault(gramK, 0) + 1);
+
+            String gramKPlus1 = circularSubstring(s, i, k + 1);
+            kPlus1Grams.put(gramKPlus1, kPlus1Grams.getOrDefault(gramKPlus1, 0) + 1);
+        }
+    }
+
+    
+    // additive smoothing constructor
+    public MarkovModel(int k, String s, float alpha) {
+        if (k < 0) {
+            throw new IllegalArgumentException("Order k must be non-negative.");
+        }
+        if (s == null || s.length() == 0) {
+            throw new IllegalArgumentException("Training text must not be empty.");
+        }
+
+        this.k = k;
+        this.alpha = alpha;
         this.kGrams = new TreeMap<String, Integer>();
         this.kPlus1Grams = new TreeMap<String, Integer>();
 
@@ -69,6 +102,20 @@ public class MarkovModel {
         return (double) (countWhole + 1) / (countContext + S);
     }
 
+    public double additive(String s){
+        if (s == null || s.length()!=k+1){
+            throw new IllegalArgumentException("String length must be k+1");
+        }
+
+        String context = s.substring(0,k);
+        int countContext = kGrams.getOrDefault(context, 0);
+        int countWhole = kPlus1Grams.getOrDefault(s, 0);
+
+        return (double) (countWhole + alpha) / (countContext + (alpha*S) );
+
+         
+    }
+
     // Returns a string representation showing S and all k-gram / (k+1)-gram counts.
     public String toString() {
         StringBuilder sb = new StringBuilder();
@@ -82,14 +129,18 @@ public class MarkovModel {
         return sb.toString();
     }
 
-    // Simple test client matching the assignment example.
+    // driver method
     public static void main(String[] args) {
-        int k = 2;
+        int k = 3;
+        float a = 1;
         String s = "aabcabaacaac";
-        MarkovModel model = new MarkovModel(k, s);
-        System.out.println(model);
-        System.out.printf("%.4f\n", model.laplace("aac"));
-        System.out.printf("%.4f\n", model.laplace("aaa"));
-        System.out.printf("%.4f\n", model.laplace("aab"));
+        MarkovModel model1 = new MarkovModel(k, s);    //trainin part
+        MarkovModel model2 = new MarkovModel(k, s,a);  // ''
+        System.out.println(model1);
+        System.out.printf("%.4f\n", model1.laplace("aaab"));   //fit checks
+        System.out.printf("%.4f\n", model1.laplace("baac"));   //
+        System.out.printf("%.4f\n", model1.laplace("ccca"));   //
+        System.out.printf("%.4f\n", model2.additive("ccca"));  //
+        System.out.printf("alpha value used in additive smoothing: %.2f",model2.alpha);
     }
 }
