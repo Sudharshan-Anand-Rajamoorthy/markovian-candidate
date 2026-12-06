@@ -10,6 +10,7 @@ import java.util.TreeMap;
 public class MarkovModel {
     private int k;
     private int S;
+    private HashSet<Character> distinctAlphabets;
     private float alpha;
     private TreeMap<String, Integer> kGrams;
     private TreeMap<String, Integer> kPlus1Grams;
@@ -26,13 +27,8 @@ public class MarkovModel {
         this.k = k;
         this.kGrams = new TreeMap<String, Integer>();
         this.kPlus1Grams = new TreeMap<String, Integer>();
-
-        // Count how many distinct characters appear in s (alphabet size S).
-        HashSet<Character> alphabet = new HashSet<Character>();
-        for (int i = 0; i < s.length(); i++) {
-            alphabet.add(s.charAt(i));
-        }
-        this.S = alphabet.size();
+        this.distinctAlphabets = getDistinctCharacters(s);
+        this.S = distinctAlphabets.size();
 
         // Count all circular substrings of length k and length k + 1.
         for (int i = 0; i < s.length(); i++) {
@@ -59,14 +55,10 @@ public class MarkovModel {
         this.kGrams = new TreeMap<String, Integer>();
         this.kPlus1Grams = new TreeMap<String, Integer>();
 
-        // Count how many distinct characters appear in s (alphabet size S).
-        HashSet<Character> alphabet = new HashSet<Character>();
-        for (int i = 0; i < s.length(); i++) {
-            alphabet.add(s.charAt(i));
-        }
-        this.S = alphabet.size();
-
-        // Count all circular substrings of length k and length k + 1.
+        this.distinctAlphabets = getDistinctCharacters(s);
+        this.S = distinctAlphabets.size();
+        
+        // circular substrings of length k and length k + 1.
         for (int i = 0; i < s.length(); i++) {
             String gramK = circularSubstring(s, i, k);
             kGrams.put(gramK, kGrams.getOrDefault(gramK, 0) + 1);
@@ -77,10 +69,10 @@ public class MarkovModel {
     }
 
     // Returns a substring of given length starting at start, wrapping around s.
-    public static String circularSubstring(String s, int start, int length) {
+    public static String circularSubstring(String s, int start, int k) {
         StringBuilder sb = new StringBuilder();
         int n = s.length();
-        for (int j = 0; j < length; j++) {
+        for (int j = 0; j < k; j++) {
             sb.append(s.charAt((start + j) % n));
         }
         return sb.toString();
@@ -89,6 +81,16 @@ public class MarkovModel {
     // Returns the order k of this Markov model.
     public int order() {
         return k;
+    }
+
+    public static HashSet<Character> getDistinctCharacters(String s){
+        
+        HashSet<Character> distinctAlphabets = new HashSet<>();
+        for(int i=0;i<s.length();i++){
+            distinctAlphabets.add(s.charAt(i));
+        }
+
+        return distinctAlphabets;
     }
 
     // Returns the Laplace-smoothed probability estimate for a (k+1)-character string.
@@ -120,6 +122,7 @@ public class MarkovModel {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("S = ").append(S).append("\n");
+        sb.append("distinct characters: ").append(distinctAlphabets).append("\n");
         for (Map.Entry<String, Integer> entry : kGrams.entrySet()) {
             sb.append("\"").append(entry.getKey()).append("\" ").append(entry.getValue()).append("\n");
         }
@@ -141,6 +144,7 @@ public class MarkovModel {
         System.out.printf("%.4f\n", model1.laplace("baac"));   //
         System.out.printf("%.4f\n", model1.laplace("ccca"));   //
         System.out.printf("%.4f\n", model2.additive("ccca"));  //
-        System.out.printf("alpha value used in additive smoothing: %.2f",model2.alpha);
+        System.out.printf("alpha value used in additive smoothing: %.2f \n",model2.alpha);
+
     }
 }
